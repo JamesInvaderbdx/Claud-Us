@@ -1,14 +1,101 @@
-```
-███████╗██╗  ██╗██╗     ██╗██████╗     ██████╗ ██╗██╗  ██╗██╗
-██╔════╝██║ ██╔╝██║     ██║██╔══██╗    ██╔══██╗██║╚██╗██╔╝██║
-█████╗  █████╔╝ ██║     ██║██║  ██║    ██████╔╝██║ ╚███╔╝ ██║
-██╔══╝  ██╔═██╗ ██║     ██║██║  ██║    ██╔═══╝ ██║ ██╔██╗ ██║
-███████╗██║  ██╗███████╗██║██████╔╝    ██║     ██║██╔╝ ██╗███████╗
-╚══════╝╚═╝  ╚═╝╚══════╝╚═╝╚═════╝    ╚═╝     ╚═╝╚═╝  ╚═╝╚══════╝
-                     · P R O D U C T I O N ·
-```
+# Claud'Us
+
+**Claude Usage Widget** for Windows: your Claude.ai plan limits (5-hour window, 7-day window, extra credits) on the desktop, in real time.
+
+[Version française](README.fr.md)
+
+<p align="center">
+  <img src="docs/screenshot.png" alt="Claud'Us, Claude usage widget on the Windows desktop" width="300"/>
+</p>
 
 ---
+
+## What it is
+
+Claud'Us is a small always-on-top widget for the Windows desktop that shows where you stand on your Claude.ai subscription, without opening the browser.
+
+Claude.ai (Pro / Max plans) limits usage over two rolling windows: **5 hours** and **7 days**. Checking them means digging through the settings. Claud'Us keeps them in a corner of the screen.
+
+## Features
+
+| Line | Shows |
+|---|---|
+| **PLAN** | Active plan: Pro, Max 5x, Max 20x |
+| **5H** | Usage of the rolling 5-hour window |
+| **7 JOURS** | Usage of the rolling 7-day window |
+| **EXTRA** | Extra credits bought on top of the plan (only shown when enabled) |
+
+Each line has a text progress bar, the exact percentage, the local reset time and a countdown (`dans 4h33m`) updated every 30 seconds without any network call.
+
+- Borderless, always on top, 93% opacity, draggable
+- System tray icon: show / hide / reconfigure / quit
+- Auto refresh every 15 minutes, manual refresh button
+- Local cache: the last known values show instantly at startup, even offline
+
+The widget's interface is in French.
+
+## Install
+
+### Option 1: download the exe (no Python needed)
+
+1. Open the [Releases](https://github.com/JamesInvaderbdx/Claud-Us/releases) page and download `ClaudUs.exe` from the latest release.
+2. Run it. The exe is not code-signed, so Windows SmartScreen may show a warning the first time ("More info" then "Run anyway").
+
+To build the exe yourself from source: `build.bat` (needs Python 3.10+), output in `dist\ClaudUs.exe`.
+
+### Option 2: run from source
+
+```bat
+pip install -r requirements.txt
+pythonw widget.py
+```
+
+`install.bat` and `claudus.bat` do the same two steps.
+
+## Setup
+
+On first launch Claud'Us asks for two claude.ai cookies:
+
+1. Open [claude.ai](https://claude.ai) in Chrome and log in
+2. `F12` > **Application** tab > **Cookies** > `https://claude.ai`
+3. Copy the values of `sessionKey` and `cf_clearance`
+
+To change them later: the gear button in the widget header, or **Reconfigurer** in the tray menu.
+
+## What happens to your cookies
+
+Your `sessionKey` cookie gives access to your claude.ai account, so here is exactly what the program does with it (all in [`widget.py`](widget.py)):
+
+- **Stored locally, in plain text.** The setup dialog writes `sessionKey` and `cf_clearance` to `~/.claudus_cookie.json` (`%USERPROFILE%\.claudus_cookie.json`), see `save_cookies()`. The file is not encrypted; it is protected only by your Windows user account.
+- **Read at startup** by `load_cookies()`, then kept in memory.
+- **Sent only to claude.ai.** `fetch_usage()` attaches both cookies to the `claude.ai` domain and makes two GET requests, nothing else:
+  - `https://claude.ai/api/account` (plan and organization id)
+  - `https://claude.ai/api/organizations/{org_uuid}/usage` (usage figures)
+- **No other server.** No telemetry, no third-party service. The usage figures (not the cookies) are cached in `~/.claudus_cache.json`.
+
+To remove them: delete `~/.claudus_cookie.json`, and log out of claude.ai in your browser if you want that session itself to end.
+
+These endpoints are claude.ai's internal API, not a public one: they can change without notice and break the widget.
+
+## Changelog
+
+See the [French README](README.fr.md#changelog).
+
+## Tech stack
+
+- Python 3.10+
+- `tkinter` / `customtkinter`: UI
+- `curl_cffi`: HTTP requests with Chrome impersonation (Cloudflare)
+- `pystray` + `Pillow`: tray icon
+- PyInstaller: Windows exe build (`build.bat`, `.github/workflows/release.yml`)
+
+## License
+
+Open source project, free to use.
+Made by **eKLiD PiXL Production**, [ko-fi.com/eklid](https://ko-fi.com/eklid)
+
+<details>
+<summary>Banner</summary>
 
 ```
  ██████╗██╗      █████╗ ██╗   ██╗██████╗ ██╗   ██╗███████╗
@@ -19,157 +106,4 @@
  ╚═════╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚═════╝   ╚═══╝  ╚══════╝
 ```
 
-> Widget Python · overlay Bureau · usage Claude.ai en temps réel
-
----
-
-<p align="center">
-  <img src="./screenshot.png" alt="Claud'Us v1.2" width="280"/>
-</p>
-
----
-
-## Ce que c'est
-
-Claud'Us est un petit widget qui se pose sur le Bureau Windows et affiche en un coup d'œil l'état de ton forfait Claude.ai — sans ouvrir le navigateur.
-
-Claude.ai (plan Pro/Max) limite l'usage sur deux fenêtres glissantes : **5 heures** et **7 jours**. Impossible de savoir où on en est sans aller fouiller dans les réglages. Claud'Us règle ça.
-
----
-
-## Fonctionnalités
-
-### Affichage en temps réel
-| Indicateur | Description |
-|---|---|
-| **PLAN** | Plan actif : Pro · Max 5× · Max 20× |
-| **5H** | Taux d'utilisation sur la fenêtre glissante de 5 heures |
-| **7 JOURS** | Taux d'utilisation sur la fenêtre glissante de 7 jours |
-| **EXTRA** | Crédits supplémentaires achetés (hors forfait), affichés en € |
-
-Chaque indicateur inclut :
-- une **barre de progression** caractère par caractère (`▓▓▓░░░░░░░`)
-- le **pourcentage** exact
-- l'**heure de réinitialisation** locale (`jj/mm HH:MM`)
-- un **compte à rebours** dynamique (`dans 4h33m`) mis à jour toutes les 30 secondes sans appel réseau
-
-### Crédits EXTRA
-- Affichage `X.XX/YY EUR` (conversion automatique depuis les unités API)
-- Détection automatique si les crédits sont **renouvelables** ou **non renouvelables**
-- Si renouvelables : affichage du montant d'auto-recharge et du **compteur de recharges du mois**
-
-### Interface
-- Fenêtre **sans bordure**, toujours au premier plan, **transparence à 93%**
-- **Draggable** (glisser depuis l'en-tête ou le corps)
-- Positionnement automatique en **bas à droite** de l'écran au démarrage
-- **Icône système** (system tray) avec menu : Afficher / Masquer / Reconfigurer / Quitter
-- Bouton **⚙** pour reconfigurer les cookies sans relancer
-- Bouton **⟳ REFRESH** pour forcer un rafraîchissement immédiat
-- Rafraîchissement automatique toutes les **15 minutes**
-- Cache local : affichage instantané au démarrage, même sans réseau
-
-### Sécurité
-- Les cookies sont stockés localement dans `~/.claudus_cookie.json`
-- Aucune donnée transmise à un serveur tiers
-- Utilise `curl_cffi` (impersonation Chrome) pour contourner Cloudflare
-
----
-
-## Installation
-
-```bash
-pip install customtkinter curl_cffi pystray Pillow
-```
-
-ou via le script fourni :
-
-```bat
-install.bat
-```
-
----
-
-## Configuration
-
-Au premier lancement, Claud'Us demande deux cookies de session Claude.ai.
-
-**Comment les obtenir :**
-
-1. Ouvre [claude.ai](https://claude.ai) dans Chrome
-2. `F12` → onglet **Application** → **Cookies** → `https://claude.ai`
-3. Copie les valeurs de :
-   - `sessionKey`
-   - `cf_clearance`
-
-Ces valeurs sont stockées dans `~/.claudus_cookie.json` et réutilisées à chaque démarrage.
-
-> Pour les mettre à jour : clic sur **⚙** dans l'en-tête du widget.
-
----
-
-## Lancement
-
-```bat
-claudus.bat
-```
-
-ou directement :
-
-```bash
-pythonw widget.py
-```
-
----
-
-## Changelog
-
-### v1.2 — Claud'Us
-- Renommage du projet : **Claud'Us**
-- Ajout de la ligne **EXTRA** : crédits supplémentaires hors forfait
-  - Affichage en euros (`used / 200`)
-  - Statut renouvelable / non renouvelable
-  - Compteur de recharges automatiques du mois
-- Correction de la conversion EUR (diviseur 200, pas 100)
-- Positionnement fenêtre ajusté (offset bas/droite configurable)
-- Fichiers cache/cookie renommés `~/.claudus_*`
-
-### v1.1
-- Compte à rebours en temps réel sur les resets (toutes les 30s, sans appel réseau)
-- Bouton **⚙** de reconfiguration des cookies
-- Icône system tray avec menu complet
-- Fenêtre positionnée automatiquement en bas à droite au démarrage
-- Cache local : affichage immédiat au démarrage depuis la dernière valeur connue
-
-### v1.0
-- Premier release public
-- Widget overlay sans bordure, toujours au premier plan
-- Affichage **5H** et **7 JOURS** avec barres de progression et pourcentages
-- Heure de reset locale pour chaque fenêtre
-- Rafraîchissement automatique toutes les 15 minutes
-- Authentification par cookies `sessionKey` + `cf_clearance`
-- Icône system tray basique
-
----
-
-## Stack technique
-
-- Python 3.10+
-- `tkinter` / `customtkinter` — UI
-- `curl_cffi` — requêtes HTTP avec impersonation Chrome (bypass Cloudflare)
-- `pystray` — icône system tray
-- `Pillow` — icône tray générée dynamiquement
-- API interne `claude.ai` — endpoint `/api/organizations/{uuid}/usage`
-
----
-
-## Code source
-
-→ [github.com/JamesInvaderbdx/Claud-Us](https://github.com/JamesInvaderbdx/Claud-Us)
-
----
-
-## Licence
-
-Projet open source — usage libre.  
-Fait avec ☕ par **eKLiD PiXL Production**  
-[ko-fi.com/eklid](https://ko-fi.com/eklid)
+</details>
