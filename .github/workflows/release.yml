@@ -1,0 +1,45 @@
+# Builds ClaudUs.exe on Windows.
+# - Manual run (Actions tab > "Build exe" > Run workflow): the exe is kept as a workflow artifact only.
+# - Pushing a tag like v1.3: the exe is attached to a new GitHub Release for that tag.
+name: Build exe
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt pyinstaller==6.22.3
+
+      - name: Build
+        run: >
+          pyinstaller --noconfirm --onefile --windowed --name ClaudUs
+          --collect-data customtkinter
+          --collect-all curl_cffi
+          widget.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClaudUs-exe
+          path: dist/ClaudUs.exe
+
+      - name: Attach exe to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" dist/ClaudUs.exe --title "Claud'Us $GITHUB_REF_NAME" --generate-notes

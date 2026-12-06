@@ -6,3 +6,6 @@ __pycache__/
 # mais au cas où quelqu'un les mettrait ici
 *.json
 !requirements.txt
+build/
+dist/
+*.spec
